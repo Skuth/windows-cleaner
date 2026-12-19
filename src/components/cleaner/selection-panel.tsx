@@ -1,6 +1,6 @@
 "use client";
 
-import { LoaderCircleIcon, XIcon } from "lucide-react";
+import { ArrowRightIcon, LoaderCircleIcon } from "lucide-react";
 
 import { TargetsTable } from "@/components/cleaner/targets-table";
 import { Hint } from "@/components/hint";
@@ -29,7 +29,7 @@ export function SelectionPanel({ cleaner, highlightedId, onHighlight, onRequestC
           <TargetsTable
             targets={targets}
             selection={cleaner.selection}
-            interactive={phase === "ready"}
+            interactive={phase === "ready" && !cleaner.summary}
             highlightedId={highlightedId}
             onHighlight={onHighlight}
             onSelectionChange={cleaner.setSelection}
@@ -95,21 +95,18 @@ function Headline({ cleaner }: { cleaner: Cleaner }) {
     const freed = measured > 0 ? measured : summary.items.reduce((sum, item) => sum + item.freedBytes, 0);
     const leftOut = summary.items.filter((item) => item.outcome !== "cleaned").length;
     return (
-      <div key="summary" className={`relative ${HEADLINE}`}>
-        <Hint label="Fechar o resumo e voltar para a seleção" side="left">
-          <Button variant="ghost" size="icon" aria-label="Fechar o resumo" className="absolute -top-2 -right-2" onClick={cleaner.dismissSummary}>
-            <XIcon />
-          </Button>
-        </Hint>
-        <h1 className="pr-8">
+      <div key="summary" className={HEADLINE}>
+        <h1>
           <span className="font-heading block text-[3.25rem] leading-none font-semibold tracking-[-0.03em]">
             <AnimatedBytes bytes={freed} from={0} duration={900} />
           </span>
           <span className="mt-2 block text-sm text-muted-foreground">liberados nesta limpeza</span>
         </h1>
-        <p className="mt-3 text-sm">
-          Livre em {system?.drive ?? "C:"} {formatBytes(summary.freeBefore)} <span aria-hidden>→</span>
-          <span className="sr-only">para</span> <span className="font-semibold">{formatBytes(summary.freeAfter)}</span>
+        <p className="mt-3 flex flex-wrap items-center gap-x-1.5 text-sm">
+          Livre em {system?.drive ?? "C:"} {formatBytes(summary.freeBefore)}
+          <ArrowRightIcon aria-hidden className="size-3.5" />
+          <span className="sr-only">para</span>
+          <span className="font-semibold">{formatBytes(summary.freeAfter)}</span>
         </p>
         {leftOut > 0 ? (
           <p className="mt-1 text-sm text-pretty text-muted-foreground">
@@ -169,11 +166,31 @@ function CleanButton({ cleaner, onRequestClean }: { cleaner: Cleaner; onRequestC
   const { phase, selectedCount, selectedBytes } = cleaner;
   const className = "h-11 w-full text-[0.9375rem] font-semibold";
 
+  if (phase === "cleaning") {
+    return (
+      <Button disabled className={className}>
+        <LoaderCircleIcon className="animate-spin" />
+        Limpando
+      </Button>
+    );
+  }
+
+  // After a cleanup the map shows what was done. One step brings back what is still there to clean.
+  if (cleaner.summary) {
+    return (
+      <Hint label="Fechar o resumo e ver o que ainda pode ser limpo">
+        <Button className={className} onClick={cleaner.dismissSummary}>
+          Ver o que sobrou
+        </Button>
+      </Hint>
+    );
+  }
+
   if (phase !== "ready") {
     return (
       <Button disabled className={className}>
         <LoaderCircleIcon className="animate-spin" />
-        {phase === "cleaning" ? "Limpando" : "Analisando"}
+        Analisando
       </Button>
     );
   }

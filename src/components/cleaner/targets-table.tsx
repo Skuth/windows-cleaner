@@ -104,7 +104,17 @@ const columns = helper.columns([
         />
       </div>
     ),
-    cell: ({ row }) => <p className="text-right whitespace-nowrap text-muted-foreground">{targetSize(row.original)}</p>,
+    cell: ({ row }) => (
+      <div className="text-right">
+        <p className="whitespace-nowrap text-muted-foreground">{targetSize(row.original)}</p>
+        <div aria-hidden className="mt-1.5 ml-auto h-0.5 w-full max-w-[6.5rem] bg-muted">
+          <div
+            className="ml-auto h-full transition-[width] duration-300 ease-out-expo"
+            style={{ width: `${Math.max(row.original.share * 100, row.original.bytes ? 2 : 0)}%`, background: CATEGORY_COLOR[row.original.category] }}
+          />
+        </div>
+      </div>
+    ),
   }),
 ]);
 

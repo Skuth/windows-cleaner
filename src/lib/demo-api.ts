@@ -86,7 +86,7 @@ function scanOf(entry: DemoTarget): ScanItem {
 }
 
 export const demoApi = {
-  systemInfo: async (): Promise<SystemInfo> => ({ isAdmin, drive: "C:", totalBytes: TOTAL_BYTES, freeBytes, version: "0.1.0" }),
+  systemInfo: async (): Promise<SystemInfo> => ({ isAdmin, drive: "C:", totalBytes: TOTAL_BYTES, freeBytes, version: "0.1.1" }),
 
   catalog: async (): Promise<CatalogItem[]> =>
     TARGETS.map(({ id, category, label, description, requiresAdmin, defaultSelected }) => ({ id, category, label, description, requiresAdmin, defaultSelected })),

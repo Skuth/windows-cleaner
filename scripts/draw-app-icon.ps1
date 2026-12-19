@@ -76,27 +76,27 @@ function Add-Sparkle([single]$centerX, [single]$centerY, [single]$reach, [int]$a
     $spark.Dispose()
 }
 
-# The map sits in a 660 px square, fields 26 px apart, in the proportions a treemap would give.
+# The map sits in a 660 px square, fields 26 px apart, in the proportions a treemap would give:
+# one tall field and three smaller ones beside it.
 $left = 182; $top = 182
-Add-Field $left $top 396 396 '#8CC6FB' '#559FEA'                       # Windows
-Add-Field ($left + 422) $top 238 396 '#8BE6A1' '#4FC173'               # video and games
-Add-Field $left ($top + 422) 268 238 '#F8DA6C' '#E2B436'               # installers
+Add-Field $left $top 276 660 '#8CC6FB' '#559FEA'                       # Windows
+Add-Field ($left + 302) $top 358 322 '#8BE6A1' '#4FC173'               # video and games
+Add-Field ($left + 302) ($top + 348) 150 312 '#F8DA6C' '#E2B436'       # installers
 
 # The fourth field has been cleaned: only its outline is left, and the ground shows through.
-$opened = New-RoundedPath ($left + 294 + 9) ($top + 422 + 9) (366 - 18) (238 - 18) 24
+$opened = New-RoundedPath ($left + 478 + 9) ($top + 348 + 9) (182 - 18) (312 - 18) 24
 $hollow = [System.Drawing.SolidBrush]::new((New-Color '#07090C' 120))
 $graphics.FillPath($hollow, $opened)
 $hollow.Dispose()
 $outline = [System.Drawing.Pen]::new((New-Color '#DEA9F1'), 17)
 $outline.DashStyle = 'Custom'
-$outline.DashPattern = [single[]](1.5, 1.3)
+$outline.DashPattern = [single[]](1.5, 1.27)
 $outline.DashCap = 'Round'
 $outline.StartCap = 'Round'
 $outline.EndCap = 'Round'
 $graphics.DrawPath($outline, $opened)
 $outline.Dispose(); $opened.Dispose()
-Add-Sparkle ($left + 294 + 196) ($top + 422 + 112) 62 245
-Add-Sparkle ($left + 294 + 280) ($top + 422 + 66) 26 215
+Add-Sparkle ($left + 478 + 91) ($top + 348 + 156) 52 245
 
 $graphics.Dispose()
 $bitmap.Save((Resolve-Path (Split-Path $Output -Parent)).Path + '\' + (Split-Path $Output -Leaf), [System.Drawing.Imaging.ImageFormat]::Png)

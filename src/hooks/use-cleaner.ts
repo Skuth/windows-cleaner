@@ -32,6 +32,8 @@ export interface TargetView {
   status: ScanStatus;
   /** `null` when the size cannot be known in advance. */
   bytes: number | null;
+  /** Size relative to the largest item on screen, from 0 to 1. */
+  share: number;
   /** Windows is still being asked whether this item is worth cleaning. */
   analyzing: boolean;
   /** Nothing stands in the way of cleaning it. */
@@ -39,6 +41,12 @@ export interface TargetView {
   selected: boolean;
   cleaning: boolean;
   result: CleanItem | null;
+}
+
+/** The measurements and results a view is drawn from. */
+interface Picture {
+  scans: Record<string, ScanItem>;
+  results: Record<string, CleanItem>;
 }
 
 interface State {
@@ -50,12 +58,15 @@ interface State {
   scanned: number;
   /** Scans finished since the app opened. */
   scansCompleted: number;
-  selection: Selection;
+  /** What the user marked or unmarked by hand. It outlives rescans, so a choice is made once. */
+  choices: Record<string, boolean>;
   componentStore: ComponentStoreVerdict;
   cleanQueue: string[];
   cleaningId: string | null;
   cleanResults: Record<string, CleanItem>;
   summary: CleanSummary | null;
+  /** The map and list as they were when the cleanup ended, shown while its summary is open. */
+  snapshot: Picture | null;
   error: string | null;
 }
 
@@ -80,22 +91,48 @@ const INITIAL_STATE: State = {
   scans: {},
   scanned: 0,
   scansCompleted: 0,
-  selection: {},
+  choices: {},
   componentStore: "unknown",
   cleanQueue: [],
   cleaningId: null,
   cleanResults: {},
   summary: null,
+  snapshot: null,
   error: null,
 };
 
-/** How long a cleaned field takes to drain on the map. Matches `tile-drain` in globals.css. */
-const DRAIN_MILLISECONDS = 620;
+/** Builds the list the interface draws: only what exists on this machine, in catalog order. */
+function viewTargets(state: State): TargetView[] {
+  const { scans, results } = state.snapshot ?? { scans: state.scans, results: state.cleanResults };
+  const targets = state.catalog.flatMap((entry): TargetView[] => {
+    const scan = scans[entry.id];
+    if (!scan || scan.status === "empty") return [];
+    const awaitsWindows = scan.status === "needs_analysis";
+    if (awaitsWindows && state.componentStore !== "analyzing" && state.componentStore !== "recommended") return [];
+    const eligible = scan.status === "ready" || (awaitsWindows && state.componentStore === "recommended");
+    return [
+      {
+        id: entry.id,
+        category: entry.category,
+        label: entry.label,
+        description: entry.description,
+        status: scan.status,
+        bytes: scan.bytes,
+        share: 0,
+        analyzing: awaitsWindows && state.componentStore === "analyzing",
+        eligible,
+        selected: eligible && (state.choices[entry.id] ?? entry.defaultSelected),
+        cleaning: state.cleaningId === entry.id,
+        result: results[entry.id] ?? null,
+      },
+    ];
+  });
+  const largest = Math.max(1, ...targets.map((target) => target.bytes ?? 0));
+  return targets.map((target) => ({ ...target, share: (target.bytes ?? 0) / largest }));
+}
 
-function selectedByDefault(catalog: CatalogItem[], scans: Record<string, ScanItem>): Selection {
-  return Object.fromEntries(
-    catalog.filter((entry) => entry.defaultSelected && scans[entry.id]?.status === "ready").map((entry) => [entry.id, true as const]),
-  );
+function selectionOf(targets: TargetView[]): Selection {
+  return Object.fromEntries(targets.filter((target) => target.selected).map((target) => [target.id, true as const]));
 }
 
 function reducer(state: State, action: Action): State {
@@ -103,56 +140,51 @@ function reducer(state: State, action: Action): State {
     case "booted":
       return { ...state, system: action.system, catalog: action.catalog };
     case "scan_started":
-      // The previous measurements, and what was just cleaned, stay on screen until each new measurement
-      // replaces them: a rescan never blanks the map, and a cleaned item never flashes back to full.
-      return { ...state, phase: "scanning", scanned: 0, componentStore: "unknown", cleanQueue: [], cleaningId: null, error: null };
-    case "scan_item": {
+      // The previous measurements stay on screen until each new one replaces them, so a rescan never blanks the map.
+      return { ...state, phase: "scanning", scanned: 0, componentStore: "unknown", cleanQueue: [], cleaningId: null, cleanResults: {}, error: null };
+    case "scan_item":
       // Results arrive one by one, so the map and the total fill in while the disk is measured.
-      const scans = { ...state.scans, [action.item.id]: action.item };
-      const cleanResults = { ...state.cleanResults };
-      delete cleanResults[action.item.id];
-      return { ...state, scans, cleanResults, scanned: state.scanned + 1, selection: selectedByDefault(state.catalog, scans) };
-    }
-    case "scan_finished": {
-      const scans = Object.fromEntries(action.items.map((item) => [item.id, item]));
+      return { ...state, scans: { ...state.scans, [action.item.id]: action.item }, scanned: state.scanned + 1 };
+    case "scan_finished":
       return {
         ...state,
         phase: "ready",
         system: action.system,
-        scans,
-        cleanResults: {},
+        scans: Object.fromEntries(action.items.map((item) => [item.id, item])),
         scansCompleted: state.scansCompleted + 1,
-        selection: selectedByDefault(state.catalog, scans),
       };
-    }
     case "component_store":
       return { ...state, componentStore: action.verdict };
-    case "selection":
-      if (state.phase !== "ready") return state;
-      return { ...state, selection: typeof action.updater === "function" ? action.updater(state.selection) : action.updater };
+    case "selection": {
+      if (state.phase !== "ready" || state.summary) return state;
+      const targets = viewTargets(state);
+      const current = selectionOf(targets);
+      const next = typeof action.updater === "function" ? action.updater(current) : action.updater;
+      const choices = { ...state.choices };
+      for (const target of targets) {
+        if (target.eligible && Boolean(next[target.id]) !== Boolean(current[target.id])) choices[target.id] = Boolean(next[target.id]);
+      }
+      return { ...state, choices };
+    }
     case "clean_started":
-      return { ...state, phase: "cleaning", cleanQueue: action.ids, cleaningId: null, cleanResults: {}, summary: null };
+      return { ...state, phase: "cleaning", cleanQueue: action.ids, cleaningId: null, cleanResults: {}, summary: null, snapshot: null };
     case "clean_item_started":
       return { ...state, cleaningId: action.id };
     case "clean_item_finished":
       return { ...state, cleaningId: null, cleanResults: { ...state.cleanResults, [action.item.id]: action.item } };
     case "clean_finished":
-      return { ...state, summary: action.summary };
+      // The summary keeps the map as the cleanup left it: cleaned fields stay open, at their size.
+      return {
+        ...state,
+        cleaningId: null,
+        summary: action.summary,
+        snapshot: { scans: state.scans, results: Object.fromEntries(action.summary.items.map((item) => [item.id, item])) },
+      };
     case "summary_dismissed":
-      return { ...state, summary: null };
+      return { ...state, summary: null, snapshot: null };
     case "failed":
       return { ...state, phase: "error", error: action.message };
   }
-}
-
-/** A copy of `selection` with `ids` marked or unmarked. */
-function withMarked(selection: Selection, ids: string[], marked: boolean): Selection {
-  const next = { ...selection };
-  for (const id of ids) {
-    if (marked) next[id] = true;
-    else delete next[id];
-  }
-  return next;
 }
 
 function describeError(error: unknown): string {
@@ -210,35 +242,19 @@ export function useCleaner() {
     };
   }, [runScan]);
 
-  const targets = useMemo<TargetView[]>(() => {
-    return state.catalog.flatMap((entry) => {
-      const scan = state.scans[entry.id];
-      if (!scan || scan.status === "empty") return [];
-      const awaitsWindows = scan.status === "needs_analysis";
-      if (awaitsWindows && state.componentStore !== "analyzing" && state.componentStore !== "recommended") return [];
-      const eligible = scan.status === "ready" || (awaitsWindows && state.componentStore === "recommended");
-      return [
-        {
-          id: entry.id,
-          category: entry.category,
-          label: entry.label,
-          description: entry.description,
-          status: scan.status,
-          bytes: scan.bytes,
-          analyzing: awaitsWindows && state.componentStore === "analyzing",
-          eligible,
-          selected: eligible && Boolean(state.selection[entry.id]),
-          cleaning: state.cleaningId === entry.id,
-          result: state.cleanResults[entry.id] ?? null,
-        },
-      ];
-    });
-  }, [state.catalog, state.scans, state.selection, state.componentStore, state.cleaningId, state.cleanResults]);
+  const targets = useMemo(() => viewTargets(state), [state]);
+  const selection = useMemo(() => selectionOf(targets), [targets]);
 
   const setSelection = useCallback((updater: SelectionUpdater) => dispatch({ type: "selection", updater }), []);
 
   const toggle = useCallback(
-    (id: string) => setSelection((current) => withMarked(current, [id], !current[id])),
+    (id: string) =>
+      setSelection((current) => {
+        const next = { ...current };
+        if (next[id]) delete next[id];
+        else next[id] = true;
+        return next;
+      }),
     [setSelection],
   );
 
@@ -246,7 +262,15 @@ export function useCleaner() {
   const toggleCategory = useCallback(
     (category: Category) => {
       const ids = targets.filter((target) => target.category === category && target.eligible).map((target) => target.id);
-      setSelection((current) => withMarked(current, ids, !ids.every((id) => current[id])));
+      setSelection((current) => {
+        const next = { ...current };
+        const allMarked = ids.every((id) => next[id]);
+        for (const id of ids) {
+          if (allMarked) delete next[id];
+          else next[id] = true;
+        }
+        return next;
+      });
     },
     [targets, setSelection],
   );
@@ -258,8 +282,6 @@ export function useCleaner() {
     try {
       const summary = await cleanerApi.clean(ids);
       dispatch({ type: "clean_finished", summary });
-      // One beat for the last field to finish draining before the map is measured and re-packed.
-      await new Promise((resolve) => setTimeout(resolve, DRAIN_MILLISECONDS));
       await runScan();
     } catch (error) {
       dispatch({ type: "failed", message: describeError(error) });
@@ -277,15 +299,18 @@ export function useCleaner() {
   const dismissSummary = useCallback(() => dispatch({ type: "summary_dismissed" }), []);
 
   const selectedTargets = targets.filter((target) => target.selected);
+  const freedSoFar = Object.values(state.cleanResults).reduce((sum, item) => sum + item.freedBytes, 0);
 
   return {
     phase: state.phase,
     system: state.system,
     targets,
-    selection: state.selection,
+    selection,
     selectedCount: selectedTargets.length,
     selectedBytes: selectedTargets.reduce((sum, target) => sum + (target.bytes ?? 0), 0),
     foundBytes: targets.reduce((sum, target) => sum + (target.bytes ?? 0), 0),
+    /** Free space as it stands right now: it grows item by item while cleaning. */
+    freeBytes: state.summary ? state.summary.freeAfter : (state.system?.freeBytes ?? 0) + (state.phase === "cleaning" ? freedSoFar : 0),
     scanProgress: { done: state.scanned, total: state.catalog.length },
     /** The very first measurement, when the map fills from nothing. */
     firstScan: state.scansCompleted === 0,

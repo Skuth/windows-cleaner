@@ -42,7 +42,7 @@ export function CleanConfirmDialog({ open, onOpenChange, targets, drive, onConfi
             Limpar {bytes > 0 ? formatBytes(bytes) : formatCount(targets.length, "item", "itens")}?
           </AlertDialogTitle>
           <AlertDialogDescription>
-            {formatCount(targets.length, "item será apagado", "itens serão apagados")} do disco {drive}. São arquivos que o Windows e os
+            {formatCount(targets.length, "item será apagado", "itens serão apagados")} do disco {drive}, todos arquivos que o Windows e os
             programas refazem sozinhos. O que estiver em uso é pulado, e nenhum programa é fechado.
           </AlertDialogDescription>
         </AlertDialogHeader>

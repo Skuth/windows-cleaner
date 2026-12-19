@@ -147,11 +147,15 @@ fn clean(app: AppHandle, state: State<AppState>, ids: Vec<String>) -> Result<Cle
 /// Opens the app again with administrator rights (Windows asks for permission) and closes this one.
 #[tauri::command]
 fn restart_as_admin(app: AppHandle, state: State<AppState>) -> Result<(), String> {
-    let exe = env::current_exe().map_err(|error| error.to_string())?;
-    let arguments = format!("--profile \"{}\"", state.roots.profile.display());
-    system::relaunch_elevated(&exe, &arguments).map_err(|_| "A permissão de administrador foi recusada.".to_string())?;
+    relaunch_as_admin(&state.roots).map_err(|_| "A permissão de administrador foi recusada.".to_string())?;
     app.exit(0);
     Ok(())
+}
+
+/// Starts this app again elevated, handing over the profile of whoever opened it.
+fn relaunch_as_admin(roots: &Roots) -> std::io::Result<()> {
+    let exe = env::current_exe()?;
+    system::relaunch_elevated(&exe, &format!("--profile \"{}\"", roots.profile.display()))
 }
 
 /// The profile handed over by a non-elevated instance: `--profile <path>`.
@@ -161,9 +165,20 @@ fn profile_argument() -> Option<PathBuf> {
     arguments.next().map(PathBuf::from)
 }
 
+/// The app asks for administrator rights as soon as it opens, so every item can be measured and
+/// cleaned in one go. Not while developing, and not when opened with `--no-elevate`.
+fn should_ask_for_admin() -> bool {
+    !cfg!(debug_assertions) && !system::is_elevated() && !env::args().any(|argument| argument == "--no-elevate")
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let roots = Roots::detect(profile_argument()).expect("Windows did not report its base folders");
+    // Accepted: the elevated copy takes over and this one ends. Refused: carry on with what works
+    // without administrator rights; the header still offers to restart elevated.
+    if should_ask_for_admin() && relaunch_as_admin(&roots).is_ok() {
+        return;
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())

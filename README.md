@@ -94,7 +94,7 @@ Um item só aparece se existir na sua máquina. Quem não programa nunca vê a c
 2. Abra o arquivo. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** e depois em **Executar assim mesmo**. O aviso aparece porque o instalador ainda não tem assinatura digital.
 3. Pronto. O app **se atualiza sozinho**: quando sai uma versão nova, aparece um aviso no topo da janela.
 
-Alguns itens do Windows só podem ser medidos e limpos com permissão de administrador. O botão **Reiniciar como administrador** reabre o app com essa permissão; até lá, esses itens aparecem hachurados no mapa.
+Alguns itens do Windows só podem ser medidos e limpos com permissão de administrador, por isso o app pede essa permissão assim que abre. Se você recusar, ele abre do mesmo jeito: esses itens aparecem hachurados no mapa e o botão **Reiniciar como administrador** fica disponível.
 
 Feito para Windows 10 e Windows 11 (testado no Windows 11).
 

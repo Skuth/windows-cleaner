@@ -1,6 +1,6 @@
 [package]
 name = "windows-cleaner"
-version = "0.1.0"
+version = "0.1.1"
 description = "Frees disk space on Windows by deleting only what rebuilds itself"
 authors = ["Skuth"]
 edition = "2024"

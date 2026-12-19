@@ -20,7 +20,7 @@ export function CleanerApp() {
   const [confirming, setConfirming] = useState(false);
   const demo = useSyncExternalStore(subscribeToNothing, isDemo, () => false);
 
-  const interactive = cleaner.phase === "ready";
+  const interactive = cleaner.phase === "ready" && !cleaner.summary;
   const scanning = cleaner.phase === "loading" || cleaner.phase === "scanning";
   const highlighted = cleaner.targets.find((target) => target.id === highlightedId) ?? null;
 
@@ -29,18 +29,20 @@ export function CleanerApp() {
       <UpdateBanner />
       <AppHeader
         system={cleaner.system}
-        selectedBytes={cleaner.selectedBytes}
-        canScan={interactive || cleaner.phase === "error"}
+        selectedBytes={cleaner.summary ? 0 : cleaner.selectedBytes}
+        freeBytes={cleaner.freeBytes}
+        canScan={cleaner.phase === "ready" || cleaner.phase === "error"}
         scanning={scanning}
         demo={demo}
         onScan={() => void cleaner.scan()}
         onRestartAsAdmin={() => void cleaner.restartAsAdmin()}
       />
-      <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(26rem,30rem)]">
+      <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_clamp(24rem,40.7vw,30rem)]">
         <section aria-label="Mapa do disco" className="flex min-h-0 min-w-0 flex-col">
           <div className="min-h-0 flex-1">
             <DiskMap
               targets={cleaner.targets}
+              driveBytes={cleaner.system?.totalBytes ?? 0}
               interactive={interactive}
               scanning={scanning}
               firstScan={scanning && cleaner.firstScan}

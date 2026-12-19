@@ -14,18 +14,21 @@ export function targetSize(target: TargetView): string {
   return target.bytes === null ? "tamanho variável" : formatBytes(target.bytes);
 }
 
-/** A short line that says why an item is in its current state, or `null` when it is simply ready. */
+/**
+ * A short line that says why an item is in its current state, or `null` when it is simply ready.
+ * Written without a colon, so it can follow the item name after one.
+ */
 export function targetNote(target: TargetView): string | null {
   if (target.result) {
     switch (target.result.outcome) {
       case "cleaned":
-        return `Limpo: ${formatBytes(target.result.freedBytes)} liberados`;
+        return `Limpo, ${formatBytes(target.result.freedBytes)} liberados`;
       case "partial":
-        return `Limpo em parte: ${formatCount(target.result.skippedFiles, "arquivo em uso ficou", "arquivos em uso ficaram")}`;
+        return `Limpo em parte, ${formatCount(target.result.skippedFiles, "arquivo em uso ficou", "arquivos em uso ficaram")}`;
       case "skipped_app_running":
-        return "Pulado: o programa foi aberto";
+        return "Pulado porque o programa foi aberto";
       case "skipped_needs_admin":
-        return "Pulado: precisa de administrador";
+        return "Pulado porque precisa de administrador";
       case "failed":
         return "O Windows não deixou limpar este item";
     }
@@ -34,7 +37,7 @@ export function targetNote(target: TargetView): string | null {
   if (target.analyzing) return "Perguntando ao Windows se vale a pena limpar";
   switch (target.status) {
     case "app_running":
-      return "O programa está aberto: feche para poder limpar";
+      return "Feche o programa para poder limpar";
     case "needs_admin":
       return "Precisa de administrador";
     case "needs_analysis":
@@ -44,9 +47,17 @@ export function targetNote(target: TargetView): string | null {
   }
 }
 
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
 /** What clicking the item does right now, for tooltips. */
 export function targetAction(target: TargetView, interactive: boolean): string {
-  if (!interactive) return `${target.label}: ${targetNote(target) ?? targetSize(target)}`;
-  if (!target.eligible) return `${target.label}: ${targetNote(target) ?? "não pode ser limpo agora"}`;
-  return target.selected ? `Tirar ${target.label} da limpeza` : `Marcar ${target.label} para limpar`;
+  if (interactive && target.eligible) {
+    return target.selected ? `Tirar ${target.label} da limpeza` : `Marcar ${target.label} para limpar`;
+  }
+  const note = targetNote(target);
+  // "O Windows..." keeps its capital: it is a name, not the start of a clause.
+  const clause = note?.startsWith("O Windows") ? note : note ? lowerFirst(note) : targetSize(target);
+  return `${target.label}: ${clause}`;
 }

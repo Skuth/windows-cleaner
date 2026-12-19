@@ -28,7 +28,7 @@ It shows, item by item, what each piece of junk is, how much it weighs and what 
 ## Operating Context
 
 - Windows 10 and 11, system drive.
-- Some items need administrator rights; the app offers to restart elevated.
+- Some items need administrator rights, so the app asks Windows for them as soon as it opens. If the user refuses, it still opens, with those items locked and an offer to restart elevated.
 - Used occasionally, when the disk fills up, roughly every few weeks.
 - Distributed as an installer from GitHub Releases, with auto update.
 - Interface language: Brazilian Portuguese.

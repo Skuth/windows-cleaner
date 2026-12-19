@@ -68,11 +68,11 @@
   /* Category fields: one lightness so no category shouts over another; text on them is ink. */
   --tile-ink: oklch(0.18 0.02 255);
   --tile-graphics: oklch(0.8 0.15 150);
-  --tile-system: oklch(0.78 0.12 240);
-  --tile-installers: oklch(0.84 0.14 88);
-  --tile-browsers: oklch(0.76 0.14 30);
-  --tile-apps: oklch(0.77 0.13 320);
-  --tile-developer: oklch(0.82 0.11 195);
+  --tile-system: oklch(0.8 0.115 240);
+  --tile-installers: oklch(0.8 0.135 88);
+  --tile-browsers: oklch(0.8 0.105 30);
+  --tile-apps: oklch(0.8 0.115 320);
+  --tile-developer: oklch(0.8 0.11 195);
 }
 
 @layer base {
@@ -203,28 +203,61 @@
   }
 }
 
-/* The item being cleaned right now: light sweeps across its field. */
+/* The item being cleaned right now: a scan line crosses its field. */
 .map-tile[data-cleaning="true"]::after {
   content: "";
   position: absolute;
-  inset: 0;
-  background: linear-gradient(100deg, transparent 32%, color-mix(in oklch, white 50%, transparent) 50%, transparent 68%);
-  transform: translateX(-100%);
-  animation: tile-sweep 1150ms ease-in-out infinite;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: var(--tile-ink);
+  animation: tile-scan 1000ms linear infinite;
 }
 
-@keyframes tile-sweep {
+@keyframes tile-scan {
   to {
-    transform: translateX(100%);
+    left: 100%;
   }
 }
 
-/* The label wraps over as many lines as the tile allows (the line count is set inline). */
+/* Field text. It is rendered only when it fits whole, and the figure grows with the field:
+   the size is what the area encodes, so a big field carries a big number. */
 .map-tile-label {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  overflow-wrap: break-word;
+  display: block;
+  font-size: 0.8125rem;
+  line-height: 15px;
+  font-weight: 600;
+}
+.map-tile-size {
+  display: block;
+  margin-top: 1px;
+  font-size: 0.75rem;
+  line-height: 16px;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+.map-tile[data-tier="medium"] .map-tile-label {
+  font-size: 0.875rem;
+  line-height: 17px;
+}
+.map-tile[data-tier="medium"] .map-tile-size {
+  font-size: 0.9375rem;
+  line-height: 20px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+.map-tile[data-tier="large"] .map-tile-label {
+  font-size: 1rem;
+  line-height: 19px;
+}
+.map-tile[data-tier="large"] .map-tile-size {
+  margin-top: 2px;
+  font-size: 1.375rem;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  opacity: 0.95;
 }
 
 /* On the first measurement the map is re-packed many times a second: fields snap into place and
@@ -268,7 +301,7 @@
   }
   .map-tile[data-cleaning="true"]::after {
     animation: none;
-    transform: none;
-    background: color-mix(in oklch, white 24%, transparent);
+    width: 100%;
+    background: color-mix(in oklch, var(--tile-ink) 16%, transparent);
   }
 }
