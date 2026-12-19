@@ -1,0 +1,274 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-tile-ink: var(--tile-ink);
+  --color-tile-graphics: var(--tile-graphics);
+  --color-tile-system: var(--tile-system);
+  --color-tile-installers: var(--tile-installers);
+  --color-tile-browsers: var(--tile-browsers);
+  --color-tile-apps: var(--tile-apps);
+  --color-tile-developer: var(--tile-developer);
+  --font-sans: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --font-heading: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+  --radius-2xl: var(--radius);
+  --radius-3xl: var(--radius);
+  --radius-4xl: var(--radius);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* One world, one theme: the disk map at night. The ground is the free space of the disk. */
+:root {
+  color-scheme: dark;
+  --background: oklch(0.165 0.006 255);
+  --foreground: oklch(0.955 0.004 255);
+  --card: oklch(0.2 0.007 255);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.215 0.008 255);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.955 0.004 255);
+  --primary-foreground: oklch(0.165 0.006 255);
+  --secondary: oklch(0.255 0.009 255);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.235 0.008 255);
+  --muted-foreground: oklch(0.745 0.012 255);
+  --accent: oklch(0.255 0.009 255);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.74 0.16 25);
+  --border: oklch(0.3 0.01 255);
+  --input: oklch(0.4 0.012 255);
+  --ring: oklch(0.955 0.004 255);
+  --radius: 0.125rem;
+
+  /* Category fields: one lightness so no category shouts over another; text on them is ink. */
+  --tile-ink: oklch(0.18 0.02 255);
+  --tile-graphics: oklch(0.8 0.15 150);
+  --tile-system: oklch(0.78 0.12 240);
+  --tile-installers: oklch(0.84 0.14 88);
+  --tile-browsers: oklch(0.76 0.14 30);
+  --tile-apps: oklch(0.77 0.13 320);
+  --tile-developer: oklch(0.82 0.11 195);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    scrollbar-width: thin;
+    scrollbar-color: var(--input) transparent;
+  }
+  html,
+  body {
+    height: 100%;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground;
+    overflow: hidden;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    cursor: default;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--tile-system) 55%, transparent);
+    color: var(--foreground);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role="checkbox"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* ------------------------------------------------------------------ disk map tiles */
+
+.map-tile {
+  --tile: var(--tile-system);
+  position: absolute;
+  overflow: hidden;
+  padding: 0.5rem 0.625rem;
+  text-align: left;
+  border: 1px solid transparent;
+  color: var(--tile-ink);
+  background: var(--tile);
+  /* A field grows in when its item is measured, then glides whenever the map is re-packed. */
+  animation: tile-in 340ms var(--ease-out-expo) backwards;
+  transition:
+    left 420ms var(--ease-out-expo),
+    top 420ms var(--ease-out-expo),
+    width 420ms var(--ease-out-expo),
+    height 420ms var(--ease-out-expo),
+    transform 110ms ease-out,
+    background-color 180ms ease-out,
+    color 180ms ease-out,
+    border-color 180ms ease-out;
+}
+
+@keyframes tile-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+/* Text stays above the layers that drain and sweep. */
+.map-tile > span {
+  position: relative;
+  z-index: 1;
+}
+.map-tile > svg {
+  z-index: 1;
+}
+
+.map-tile[data-category="graphics"] { --tile: var(--tile-graphics); }
+.map-tile[data-category="system"] { --tile: var(--tile-system); }
+.map-tile[data-category="installers"] { --tile: var(--tile-installers); }
+.map-tile[data-category="browsers"] { --tile: var(--tile-browsers); }
+.map-tile[data-category="apps"] { --tile: var(--tile-apps); }
+.map-tile[data-category="developer"] { --tile: var(--tile-developer); }
+
+/* Left out of the cleanup: the field empties and only its outline stays on the ground. */
+.map-tile[data-state="unselected"] {
+  color: var(--tile);
+  background: color-mix(in oklch, var(--tile) 9%, var(--background));
+  border-color: color-mix(in oklch, var(--tile) 55%, var(--background));
+}
+
+/* Cannot be cleaned right now (program open, or administrator needed): hatched, as on a map. */
+.map-tile[data-state="locked"] {
+  color: var(--tile);
+  border-color: color-mix(in oklch, var(--tile) 40%, var(--background));
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklch, var(--tile) 20%, var(--background)) 0 5px,
+    color-mix(in oklch, var(--tile) 8%, var(--background)) 5px 10px
+  );
+}
+
+/* Already cleaned: the field opened and the ground shows through. */
+.map-tile[data-state="cleaned"] {
+  color: color-mix(in oklch, var(--tile) 70%, var(--background));
+  background: var(--background);
+  border: 1px dashed color-mix(in oklch, var(--tile) 45%, var(--background));
+}
+.map-tile[data-state="cleaned"] .map-tile-label {
+  text-decoration: line-through;
+}
+
+/* The focal moment: the colour drains out of a cleaned field, top to bottom. */
+.map-tile[data-state="cleaned"]::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  background: var(--tile);
+  clip-path: inset(100% 0 0 0);
+  animation: tile-drain 620ms var(--ease-out-expo);
+}
+
+@keyframes tile-drain {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* The item being cleaned right now: light sweeps across its field. */
+.map-tile[data-cleaning="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 32%, color-mix(in oklch, white 50%, transparent) 50%, transparent 68%);
+  transform: translateX(-100%);
+  animation: tile-sweep 1150ms ease-in-out infinite;
+}
+
+@keyframes tile-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* The label wraps over as many lines as the tile allows (the line count is set inline). */
+.map-tile-label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: break-word;
+}
+
+/* On the first measurement the map is re-packed many times a second: fields snap into place and
+   only their entrance is animated. */
+.disk-map[data-first-scan="true"] .map-tile {
+  transition:
+    background-color 180ms ease-out,
+    color 180ms ease-out,
+    border-color 180ms ease-out;
+}
+
+.map-tile:hover,
+.map-tile[data-highlighted="true"] {
+  outline: 2px solid var(--foreground);
+  outline-offset: -2px;
+  z-index: 1;
+}
+.map-tile:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: -2px;
+  z-index: 2;
+}
+.map-tile:active:not([aria-disabled="true"]) {
+  transform: scale(0.985);
+}
+
+/* Reduced motion: nothing travels or scales; colour and state changes stay. */
+@media (prefers-reduced-motion: reduce) {
+  .map-tile {
+    animation: none;
+    transition:
+      background-color 180ms ease-out,
+      color 180ms ease-out,
+      border-color 180ms ease-out;
+  }
+  .map-tile:active:not([aria-disabled="true"]) {
+    transform: none;
+  }
+  .map-tile[data-state="cleaned"]::before {
+    animation: none;
+  }
+  .map-tile[data-cleaning="true"]::after {
+    animation: none;
+    transform: none;
+    background: color-mix(in oklch, white 24%, transparent);
+  }
+}
