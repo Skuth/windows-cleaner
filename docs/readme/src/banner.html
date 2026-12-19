@@ -1,0 +1,79 @@
+<!doctype html>
+<!-- Source of docs/readme/banner.png: 1280 x 640, rendered at double density with a transparent page. -->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      :root {
+        --ground: oklch(0.165 0.006 255);
+        --ink: oklch(0.18 0.02 255);
+        --text: oklch(0.955 0.004 255);
+        --muted: oklch(0.745 0.012 255);
+        --graphics: oklch(0.8 0.15 150);
+        --system: oklch(0.78 0.12 240);
+        --installers: oklch(0.84 0.14 88);
+        --browsers: oklch(0.76 0.14 30);
+        --apps: oklch(0.77 0.13 320);
+        --developer: oklch(0.82 0.11 195);
+      }
+      * { box-sizing: border-box; margin: 0; }
+      html, body { width: 1280px; height: 640px; overflow: hidden; background: transparent; }
+      body {
+        font-family: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+        color: var(--text);
+        font-variant-numeric: tabular-nums;
+        -webkit-font-smoothing: antialiased;
+      }
+      .banner { position: relative; width: 1280px; height: 640px; overflow: hidden; border-radius: 30px; background: var(--ground); }
+
+      /* The map: the same fields, gaps and states the app draws. */
+      .field { position: absolute; padding: 18px 20px; color: var(--ink); background: var(--tile); }
+      .field b { display: block; font-size: 21px; line-height: 1.15; font-weight: 600; }
+      .field span { display: block; margin-top: 5px; font-size: 16px; font-weight: 500; opacity: 0.82; }
+      .unselected { color: var(--tile); background: color-mix(in oklch, var(--tile) 9%, var(--ground)); border: 1.5px solid color-mix(in oklch, var(--tile) 55%, var(--ground)); }
+      .locked {
+        color: var(--tile);
+        border: 1.5px solid color-mix(in oklch, var(--tile) 40%, var(--ground));
+        background: repeating-linear-gradient(135deg, color-mix(in oklch, var(--tile) 20%, var(--ground)) 0 6px, color-mix(in oklch, var(--tile) 8%, var(--ground)) 6px 12px);
+      }
+      .locked svg { position: absolute; top: 16px; right: 16px; width: 20px; height: 20px; }
+
+      /* The cleaned field: the colour is gone, the ground shows, and the name of the app lives in the freed space. */
+      .freed { position: absolute; inset: 0 512px 0 0; padding: 0 0 0 76px; display: flex; flex-direction: column; justify-content: center; }
+      .freed::before { content: ""; position: absolute; inset: 22px; border: 2px dashed color-mix(in oklch, var(--apps) 62%, var(--ground)); border-radius: 12px; }
+      .mark { width: 96px; height: 96px; margin-bottom: 30px; }
+      h1 { font-size: 80px; line-height: 0.95; font-weight: 600; letter-spacing: -0.035em; }
+      .tagline { margin-top: 22px; max-width: 590px; font-size: 28px; line-height: 1.28; color: var(--muted); text-wrap: balance; }
+      .facts { display: flex; gap: 20px; margin-top: 40px; padding: 0; font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif; font-size: 18px; font-weight: 500; white-space: nowrap; }
+      .facts li { display: flex; align-items: center; gap: 10px; list-style: none; }
+      .facts i { width: 11px; height: 11px; background: var(--tile); }
+      .spark { position: absolute; fill: var(--text); }
+    </style>
+  </head>
+  <body>
+    <div class="banner">
+      <div class="freed">
+        <img class="mark" src="{{img:../../../src-tauri/app-icon.png}}" alt="" />
+        <h1>Windows Cleaner</h1>
+        <p class="tagline">Libera espaço no disco do Windows apagando só o que se refaz sozinho.</p>
+        <ul class="facts">
+          <li><i style="--tile: var(--graphics)"></i>Windows 10 e 11</li>
+          <li><i style="--tile: var(--system)"></i>Atualiza sozinho</li>
+          <li><i style="--tile: var(--installers)"></i>Nunca fecha seus programas</li>
+        </ul>
+        <svg class="spark" style="top: 64px; right: 78px; width: 54px; height: 54px" viewBox="-10 -10 20 20"><path d="M0-10 1.9-1.9 10 0 1.9 1.9 0 10-1.9 1.9-10 0-1.9-1.9Z" /></svg>
+        <svg class="spark" style="top: 122px; right: 54px; width: 22px; height: 22px; opacity: 0.85" viewBox="-10 -10 20 20"><path d="M0-10 1.9-1.9 10 0 1.9 1.9 0 10-1.9 1.9-10 0-1.9-1.9Z" /></svg>
+      </div>
+
+      <div class="field" style="--tile: var(--graphics); left: 776px; top: 0; width: 304px; height: 372px"><b>Cache de shader</b><span>17,0 GB</span></div>
+      <div class="field" style="--tile: var(--system); left: 1088px; top: 0; width: 192px; height: 236px"><b>Logs do Windows</b><span>13,5 GB</span></div>
+      <div class="field" style="--tile: var(--installers); left: 1088px; top: 244px; width: 192px; height: 128px"><b>Instaladores</b><span>7,6 GB</span></div>
+      <div class="field" style="--tile: var(--developer); left: 776px; top: 380px; width: 200px; height: 260px"><b>Cache de pacotes</b><span>10,5 GB</span></div>
+      <div class="field" style="--tile: var(--browsers); left: 984px; top: 380px; width: 156px; height: 150px"><b>Navegador</b><span>6,1 GB</span></div>
+      <div class="field locked" style="--tile: var(--apps); left: 1148px; top: 380px; width: 132px; height: 150px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+      </div>
+      <div class="field unselected" style="--tile: var(--system); left: 984px; top: 538px; width: 296px; height: 102px"><b>Lixeira</b><span>2,1 GB</span></div>
+    </div>
+  </body>
+</html>

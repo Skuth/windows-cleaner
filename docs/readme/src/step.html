@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- Source of docs/readme/step-*.png: a 736 x 460 window onto one region of an app screenshot.
+     Variables: shot (image), x and y (top-left corner of the region, in app pixels). -->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      * { box-sizing: border-box; margin: 0; }
+      html, body { width: 736px; height: 460px; overflow: hidden; background: transparent; }
+      .crop {
+        width: 736px; height: 460px; border-radius: 16px;
+        background-color: oklch(0.165 0.006 255);
+        background-image: url("{{img:{{shot}}}}");
+        background-repeat: no-repeat;
+        /* The app window is 1180 x 780; the region shown is 700 x 437.5 of it. */
+        background-size: calc(1180px * 736 / 700) auto;
+        background-position: calc(-1px * {{x}} * 736 / 700) calc(-1px * {{y}} * 736 / 700);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="crop"></div>
+  </body>
+</html>
